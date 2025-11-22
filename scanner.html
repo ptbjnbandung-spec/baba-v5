@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Scanner Jarvis Mode</title>
+<style>
+  body { font-family: arial, sans-serif; padding: 20px; }
+  #video { width: 320px; height: 240px; background: #000; }
+  button { padding: 8px 12px; margin: 5px; }
+  #output { font-weight: bold; font-size: 16px; }
+</style>
+</head>
+<body>
+
+<h2>QR Scanner — Jarvis Mode</h2>
+
+<button id="startBtn">Start Camera</button>
+<button id="stopBtn" disabled>Stop Camera</button>
+
+<br><br>
+<video id="video" playsinline></video>
+
+<p>Hasil scan: <span id="output">-</span></p>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.19.1/umd/index.min.js"></script>
+<script>
+const video = document.getElementById('video');
+const output = document.getElementById('output');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+
+let codeReader = null;
+let scanInterval = null;
+
+startBtn.onclick = async () => {
+  try {
+    codeReader = new ZXing.BrowserMultiFormatReader();
+
+    // buka kamera default
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    video.srcObject = stream;
+    await video.play();
+
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+
+    // scan frame per frame
+    scanInterval = setInterval(async () => {
+      try {
+        const result = await codeReader.decodeOnceFromVideoElement(video);
+        if(result && result.text){
+          output.textContent = result.text;
+        }
+      } catch(err){
+        // frame tidak ditemukan QR, lanjut scanning
+      }
+    }, 300); // scan tiap 300ms
+
+  } catch(e) {
+    alert("Gagal buka kamera: " + e);
+    console.error(e);
+  }
+};
+
+stopBtn.onclick = () => {
+  if(scanInterval) clearInterval(scanInterval);
+  if(codeReader) codeReader.reset();
+  if(video.srcObject){
+    video.srcObject.getTracks().forEach(t => t.stop());
+  }
+  video.srcObject = null;
+  output.textContent = "-";
+  startBtn.disabled = false;
+  stopBtn.disabled = true;
+};
+</script>
+
+</body>
+</html>
